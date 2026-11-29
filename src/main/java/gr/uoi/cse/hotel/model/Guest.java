@@ -8,116 +8,115 @@ public class Guest {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
+	private Long guestId;
 
-	private String firstName;
-	private String lastName;
+	private String guestFirstName;
+	private String guestLastName;
 	@Column(unique = true)
-	private String email;
-	private String phone;
-	private String country;
+	private String guestEmail;
+	private String guestPhone;
+	private String guestCountry;
 
-	private String documentNumber;
-	private boolean vip;
-	private int stays;
+	private String identiyDocumentNumber;
+	private boolean vipStatus;
+	private int numberOfPreviousStays;
 	private int loyaltyPoints;
 
 	public Guest() {
 
 	}
 
-	public Guest(String f, String l, String e, String p, String c, String d) {
-		firstName = f;
-		lastName = l;
-		email = e;
-		phone = p;
-		country = c;
-		documentNumber = d;
+	public Guest(String guestFirstName, String guestLastName, String guestEmail, String guestPhone, String guestCountry, String identiyDocumentNumber) {
+		this.guestFirstName = guestFirstName;
+		this.guestLastName = guestLastName;
+		this.guestEmail = guestEmail;
+		this.guestPhone = guestPhone;
+		this.guestCountry = guestCountry;
+		this.identiyDocumentNumber = identiyDocumentNumber;
+	}
+
+	public Long getGuestId() {
+		return guestId;
 
 	}
 
-	public Long getId() {
-		return id;
+	public String getGuestFirstName() {
+		return guestFirstName;
 
 	}
 
-	public String getFirstName() {
-		return firstName;
+	public void setGuestFirstName(String v) {
+		guestFirstName = v;
 
 	}
 
-	public void setFirstName(String v) {
-		firstName = v;
+	public String getGuestLastName() {
+		return guestLastName;
 
 	}
 
-	public String getLastName() {
-		return lastName;
+	public void setGuestLastName(String v) {
+		guestLastName = v;
 
 	}
 
-	public void setLastName(String v) {
-		lastName = v;
+	public String getGuestEmail() {
+		return guestEmail;
 
 	}
 
-	public String getEmail() {
-		return email;
+	public void setGuestEmail(String v) {
+		guestEmail = v;
 
 	}
 
-	public void setEmail(String v) {
-		email = v;
+	public String getGuestPhone() {
+		return guestPhone;
 
 	}
 
-	public String getPhone() {
-		return phone;
+	public void setGuestPhone(String v) {
+		guestPhone = v;
 
 	}
 
-	public void setPhone(String v) {
-		phone = v;
+	public String getGuestCountry() {
+		return guestCountry;
 
 	}
 
-	public String getCountry() {
-		return country;
+	public void setGuestCountry(String v) {
+		guestCountry = v;
 
 	}
 
-	public void setCountry(String v) {
-		country = v;
+	public String getIdentiyDocumentNumber() {
+		return identiyDocumentNumber;
 
 	}
 
-	public String getDocumentNumber() {
-		return documentNumber;
+	public void setIdentiyDocumentNumber(String v) {
+		identiyDocumentNumber = v;
 
 	}
 
-	public void setDocumentNumber(String v) {
-		documentNumber = v;
+	public boolean isVipStatus() {
+		return vipStatus;
 
 	}
 
-	public boolean isVip() {
-		return vip;
+	public void setVipStatus(boolean v) {
+		vipStatus = v;
 
 	}
 
-	public void setVip(boolean v) {
-		vip = v;
+	public int getNumberOfPreviousStays() {
+		return numberOfPreviousStays;
 
 	}
 
-	public int getStays() {
-		return stays;
-
-	}
-
-	public void setStays(int v) {
-		stays = v;
+	public void setNumberOfPreviousStays(int v) {
+		numberOfPreviousStays = v;
 
 	}
 
@@ -132,7 +131,7 @@ public class Guest {
 	}
 
 	public String getFullName() {
-		return firstName + " " + lastName;
+		return guestFirstName + " " + guestLastName;
 
 	}
 

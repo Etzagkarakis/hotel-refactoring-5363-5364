@@ -9,35 +9,36 @@ public class HotelEvent {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
-	private String entityType;
+	private Long hotelEventId;
+	@Enumerated(EnumType.STRING)
+	private HotelEventType entityType;
 	private Long entityId;
-	private String action;
+	@Enumerated(EnumType.STRING)
+	private HotelEventAction action;
 	private String actor;
 	@Column(length = 2000)
 	private String details;
+	@Column(updatable = false)
 	private LocalDateTime occurredAt;
 
 	public HotelEvent() {
 
 	}
 
-	public HotelEvent(String t, Long i, String a, String by, String d, LocalDateTime at) {
+	public HotelEvent(HotelEventType t, Long i, HotelEventAction a, String by, String d) {
 		entityType = t;
 		entityId = i;
 		action = a;
 		actor = by;
 		details = d;
-		occurredAt = at;
+	}
+
+	public Long getHotelEventId() {
+		return hotelEventId;
 
 	}
 
-	public Long getId() {
-		return id;
-
-	}
-
-	public String getEntityType() {
+	public HotelEventType getEntityType() {
 		return entityType;
 
 	}
@@ -47,7 +48,7 @@ public class HotelEvent {
 
 	}
 
-	public String getAction() {
+	public HotelEventAction getAction() {
 		return action;
 
 	}
@@ -62,9 +63,11 @@ public class HotelEvent {
 
 	}
 
-	public LocalDateTime getOccurredAt() {
-		return occurredAt;
-
+	@PrePersist
+	protected void onCreate() {
+		if (this.occurredAt == null) {
+			this.occurredAt = LocalDateTime.now();
+		}
 	}
 
 }

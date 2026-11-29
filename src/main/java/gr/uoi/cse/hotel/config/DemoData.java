@@ -24,8 +24,8 @@ public class DemoData {
 			}
 			if (guests.count() == 0) {
 				Guest a = new Guest("Maria", "Nikolaou", "maria@example.com", "+30 6900000001", "Greece", "AA12345");
-				a.setVip(true);
-				a.setStays(5);
+				a.setVipStatus(true);
+				a.setNumberOfPreviousStays(5);
 				a.setLoyaltyPoints(420);
 				guests.save(a);
 				guests.save(

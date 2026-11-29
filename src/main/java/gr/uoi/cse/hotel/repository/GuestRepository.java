@@ -4,8 +4,8 @@ package gr.uoi.cse.hotel.repository;
  import java.util.*;
 
 public interface GuestRepository extends JpaRepository<Guest,Long>{
-Optional<Guest> findByEmailIgnoreCase(String email);
- List<Guest> findAllByOrderByLastNameAscFirstNameAsc();
+Optional<Guest> findByGuestEmailIgnoreCase(String email);
+ List<Guest> findAllByOrderByGuestLastNameAscGuestFirstNameAsc();
 
 }
 

@@ -154,7 +154,7 @@ class HotelManagerTest {
 				false);
 		assertEquals(new BigDecimal("215"), r.getTotalAmount());
 		assertEquals(ReservationStatus.CHECKED_OUT, r.getStatus());
-		assertEquals(1, guest.getStays());
+		assertEquals(1, guest.getNumberOfPreviousStays());
 		assertEquals(21, guest.getLoyaltyPoints());
 
 	}

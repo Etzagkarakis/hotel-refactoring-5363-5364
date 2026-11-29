@@ -45,7 +45,7 @@ public class HotelManager {
 			result = result.stream()
 					.filter(x -> x.getCode().toLowerCase().contains(q)
 							|| x.getGuest().getFullName().toLowerCase().contains(q)
-							|| x.getGuest().getEmail().toLowerCase().contains(q)
+							|| x.getGuest().getGuestEmail().toLowerCase().contains(q)
 							|| x.getRoom().getNumber().toLowerCase().contains(q))
 					.toList();
 
@@ -202,7 +202,7 @@ public class HotelManager {
 
 		BigDecimal subtotal = roomAmount.add(extras);
 		BigDecimal discount = BigDecimal.ZERO;
-		if (guest.isVip())
+		if (guest.isVipStatus())
 			discount = discount.add(subtotal.multiply(new BigDecimal("0.10")));
 		if ("SUMMER10".equalsIgnoreCase(promoCode))
 			discount = discount.add(roomAmount.multiply(new BigDecimal("0.10")));
@@ -239,11 +239,12 @@ public class HotelManager {
 		if (deposit != null && deposit.compareTo(BigDecimal.ZERO) > 0)
 			recordPaymentInternal(r, deposit, paymentMethod, "DEPOSIT-" + r.getCode(), actor);
 
-		events.save(new HotelEvent("RESERVATION", r.getId(), "CREATED", actor,
-				"room=" + room.getNumber() + ", total=" + total, now));
+
+		events.save(new HotelEvent(HotelEventType.RESERVATION, r.getId(), HotelEventAction.CREATED, actor,
+				"room=" + room.getNumber() + ", total=" + total));
 
 		if (sendConfirmation)
-			outbox.add("TO=" + guest.getEmail() + "|SUBJECT=Reservation " + r.getCode() + "|BODY=Stay " + checkIn
+			outbox.add("TO=" + guest.getGuestEmail() + "|SUBJECT=Reservation " + r.getCode() + "|BODY=Stay " + checkIn
 					+ " to " + checkOut + ", total EUR " + total);
 
 		return r;
@@ -318,7 +319,7 @@ public class HotelManager {
 			extras = extras.add(new BigDecimal("45"));
 		BigDecimal subtotal = roomAmount.add(extras);
 		BigDecimal discount = BigDecimal.ZERO;
-		if (r.getGuest().isVip())
+		if (r.getGuest().isVipStatus())
 			discount = discount.add(subtotal.multiply(new BigDecimal("0.10")));
 		if ("SUMMER10".equalsIgnoreCase(promoCode))
 			discount = discount.add(roomAmount.multiply(new BigDecimal("0.10")));
@@ -346,9 +347,9 @@ public class HotelManager {
 		r.setTotalAmount(total);
 		r.setUpdatedAt(LocalDateTime.now());
 		reservations.save(r);
-		events.save(new HotelEvent("RESERVATION", id, "UPDATED", actor, changes, LocalDateTime.now()));
+		events.save(new HotelEvent(HotelEventType.RESERVATION, id, HotelEventAction.UPDATED, actor, changes));
 		if (notifyGuest)
-			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Reservation updated|BODY=" + changes);
+			outbox.add("TO=" + r.getGuest().getGuestEmail() + "|SUBJECT=Reservation updated|BODY=" + changes);
 		return r;
 
 	}
@@ -393,10 +394,10 @@ public class HotelManager {
 		r.setStatus(ReservationStatus.CANCELLED);
 		r.setUpdatedAt(LocalDateTime.now());
 		reservations.save(r);
-		events.save(new HotelEvent("RESERVATION", id, "CANCELLED", actor,
-				"reason=" + reason.trim() + ", fee=" + fee + ", refund=" + refundAmount, LocalDateTime.now()));
+		events.save(new HotelEvent(HotelEventType.RESERVATION, id, HotelEventAction.CANCELLED, actor,
+				"reason=" + reason.trim() + ", fee=" + fee + ", refund=" + refundAmount));
 		if (notifyGuest)
-			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Reservation cancelled|BODY=Cancellation fee EUR "
+			outbox.add("TO=" + r.getGuest().getGuestEmail() + "|SUBJECT=Reservation cancelled|BODY=Cancellation fee EUR "
 					+ fee + ", refund EUR " + refundAmount);
 		return r;
 
@@ -419,7 +420,7 @@ public class HotelManager {
 
 		r.setAdults(actualAdults);
 		r.setChildren(actualChildren);
-		r.getGuest().setDocumentNumber(documentNumber.trim());
+		r.getGuest().setIdentiyDocumentNumber(documentNumber.trim());
 		r.setStatus(ReservationStatus.CHECKED_IN);
 		r.setActualCheckIn(LocalDateTime.now());
 		r.setUpdatedAt(LocalDateTime.now());
@@ -427,10 +428,10 @@ public class HotelManager {
 		reservations.save(r);
 		guests.save(r.getGuest());
 		rooms.save(r.getRoom());
-		events.save(new HotelEvent("RESERVATION", id, "CHECKED_IN", actor,
-				"guests=" + (actualAdults + actualChildren) + ", notes=" + clean(notes), LocalDateTime.now()));
+		events.save(new HotelEvent(HotelEventType.RESERVATION, id, HotelEventAction.CHECKED_IN, actor,
+				"guests=" + (actualAdults + actualChildren) + ", notes=" + clean(notes)));
 		if (sendWelcome)
-			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Welcome|BODY=Welcome to our hotel. Room "
+			outbox.add("TO=" + r.getGuest().getGuestEmail() + "|SUBJECT=Welcome|BODY=Welcome to our hotel. Room "
 					+ r.getRoom().getNumber());
 		return r;
 
@@ -454,15 +455,15 @@ public class HotelManager {
 		r.setActualCheckOut(LocalDateTime.now());
 		r.setUpdatedAt(LocalDateTime.now());
 		r.getRoom().setClean(false);
-		r.getGuest().setStays(r.getGuest().getStays() + 1);
+		r.getGuest().setNumberOfPreviousStays(r.getGuest().getNumberOfPreviousStays() + 1);
 		r.getGuest().setLoyaltyPoints(r.getGuest().getLoyaltyPoints() + r.getTotalAmount().intValue() / 10);
 		reservations.save(r);
 		rooms.save(r.getRoom());
 		guests.save(r.getGuest());
-		events.save(new HotelEvent("RESERVATION", id, "CHECKED_OUT", actor,
-				"extra charges=" + charges + ", total=" + r.getTotalAmount(), LocalDateTime.now()));
+		events.save(new HotelEvent(HotelEventType.RESERVATION, id, HotelEventAction.CHECKED_OUT, actor,
+				"extra charges=" + charges + ", total=" + r.getTotalAmount()));
 		if (emailInvoice)
-			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Invoice " + r.getCode() + "|BODY=Total EUR "
+			outbox.add("TO=" + r.getGuest().getGuestEmail() + "|SUBJECT=Invoice " + r.getCode() + "|BODY=Total EUR "
 					+ r.getTotalAmount() + ", paid EUR " + r.getPaidAmount());
 		return r;
 
@@ -473,7 +474,7 @@ public class HotelManager {
 		Reservation r = getReservation(id);
 		Payment p = recordPaymentInternal(r, amount, method, reference, actor);
 		if (sendReceipt)
-			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Payment receipt|BODY=Received EUR " + amount
+			outbox.add("TO=" + r.getGuest().getGuestEmail() + "|SUBJECT=Payment receipt|BODY=Received EUR " + amount
 					+ " for " + r.getCode());
 		return p;
 
@@ -494,8 +495,8 @@ public class HotelManager {
 		if (r.getStatus() == ReservationStatus.PENDING)
 			r.setStatus(ReservationStatus.CONFIRMED);
 		reservations.save(r);
-		events.save(new HotelEvent("PAYMENT", p.getId(), "RECEIVED", actor,
-				"reservation=" + r.getCode() + ", amount=" + amount, LocalDateTime.now()));
+		events.save(new HotelEvent(HotelEventType.PAYMENT, p.getId(), HotelEventAction.RECEIVED, actor,
+				"reservation=" + r.getCode() + ", amount=" + amount));
 		return p;
 
 	}
@@ -509,7 +510,7 @@ public class HotelManager {
 			e.add("Last name must contain at least 2 characters");
 		if (email == null || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))
 			e.add("Valid email is required");
-		if (email != null && guests.findByEmailIgnoreCase(email.trim()).isPresent())
+		if (email != null && guests.findByGuestEmailIgnoreCase(email.trim()).isPresent())
 			e.add("Email already registered");
 		if (phone != null && !phone.isBlank() && !phone.matches("[+0-9 ()-]{7,25}"))
 			e.add("Invalid phone");
@@ -519,12 +520,11 @@ public class HotelManager {
 			throw new IllegalArgumentException(String.join("; ", e));
 		Guest g = new Guest(firstName.trim(), lastName.trim(), email.trim().toLowerCase(), clean(phone), country.trim(),
 				clean(documentNumber));
-		g.setVip(vip);
+		g.setVipStatus(vip);
 		g = guests.save(g);
-		events.save(new HotelEvent("GUEST", g.getId(), "CREATED", actor, "email=" + g.getEmail() + ", vip=" + vip,
-				LocalDateTime.now()));
+		events.save(new HotelEvent(HotelEventType.GUEST, g.getGuestId(), HotelEventAction.CREATED, actor, "email=" + g.getGuestEmail() + ", vip=" + vip));
 		if (sendWelcome)
-			outbox.add("TO=" + g.getEmail() + "|SUBJECT=Welcome|BODY=Welcome " + g.getFirstName());
+			outbox.add("TO=" + g.getGuestEmail() + "|SUBJECT=Welcome|BODY=Welcome " + g.getGuestFirstName());
 		return g;
 
 	}
@@ -539,8 +539,8 @@ public class HotelManager {
 			e.add("Last name must contain at least 2 characters");
 		if (email == null || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))
 			e.add("Valid email is required");
-		Optional<Guest> old = email == null ? Optional.empty() : guests.findByEmailIgnoreCase(email.trim());
-		if (old.isPresent() && !old.get().getId().equals(id))
+		Optional<Guest> old = email == null ? Optional.empty() : guests.findByGuestEmailIgnoreCase(email.trim());
+		if (old.isPresent() && !old.get().getGuestId().equals(id))
 			e.add("Email already registered");
 		if (phone != null && !phone.isBlank() && !phone.matches("[+0-9 ()-]{7,25}"))
 			e.add("Invalid phone");
@@ -548,18 +548,18 @@ public class HotelManager {
 			e.add("Country is required");
 		if (!e.isEmpty())
 			throw new IllegalArgumentException(String.join("; ", e));
-		String changes = g.getEmail() + "->" + email;
-		g.setFirstName(firstName.trim());
-		g.setLastName(lastName.trim());
-		g.setEmail(email.trim().toLowerCase());
-		g.setPhone(clean(phone));
-		g.setCountry(country.trim());
-		g.setDocumentNumber(clean(documentNumber));
-		g.setVip(vip);
+		String changes = g.getGuestEmail() + "->" + email;
+		g.setGuestFirstName(firstName.trim());
+		g.setGuestLastName(lastName.trim());
+		g.setGuestEmail(email.trim().toLowerCase());
+		g.setGuestPhone(clean(phone));
+		g.setGuestCountry(country.trim());
+		g.setIdentiyDocumentNumber(clean(documentNumber));
+		g.setVipStatus(vip);
 		guests.save(g);
-		events.save(new HotelEvent("GUEST", id, "UPDATED", actor, changes, LocalDateTime.now()));
+		events.save(new HotelEvent(HotelEventType.GUEST, id, HotelEventAction.UPDATED, actor, changes));
 		if (sendNotice)
-			outbox.add("TO=" + g.getEmail() + "|SUBJECT=Profile updated|BODY=Your guest profile was updated");
+			outbox.add("TO=" + g.getGuestEmail() + "|SUBJECT=Profile updated|BODY=Your guest profile was updated");
 		return g;
 
 	}
@@ -595,8 +595,8 @@ public class HotelManager {
 							.append(r.getTotalAmount()).append('\n');
 
 		}
-		events.save(new HotelEvent("REPORT", null, "GENERATED", "manager",
-				"period=" + from + "/" + to + ", rows=" + list.size(), LocalDateTime.now()));
+		events.save(new HotelEvent(HotelEventType.REPORT, null, HotelEventAction.GENERATED, "manager",
+				"period=" + from + "/" + to + ", rows=" + list.size()));
 		return b.toString();
 
 	}
@@ -607,7 +607,7 @@ public class HotelManager {
 			throw new IllegalArgumentException("Room inspection is required");
 		r.setClean(true);
 		rooms.save(r);
-		events.save(new HotelEvent("ROOM", id, "CLEANED", employee, "room=" + r.getNumber(), LocalDateTime.now()));
+		events.save(new HotelEvent(HotelEventType.ROOM, id, HotelEventAction.CLEANED, employee, "room=" + r.getNumber()));
 
 	}
 
@@ -632,7 +632,7 @@ public class HotelManager {
 	}
 
 	public List<Guest> allGuests() {
-		return guests.findAllByOrderByLastNameAscFirstNameAsc();
+		return guests.findAllByOrderByGuestLastNameAscGuestFirstNameAsc();
 
 	}
 
