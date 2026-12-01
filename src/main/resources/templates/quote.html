@@ -10,7 +10,7 @@
 	<p class="error" th:if="${error}" th:text="${error}"></p>
 	<form method="get">
 		<select name="roomId"><option th:each="r:${rooms}"
-				th:value="${r.id}" th:text="${r.number+' '+r.type}"></option></select><input
+				th:value="${r.roomId}" th:text="${r.roomNumber+' '+r.roomClassification}"></option></select><input
 			type="date" name="checkIn"><input type="date" name="checkOut"><input
 			type="number" name="adults" value="1"><input type="number"
 			name="children" value="0"><label><input

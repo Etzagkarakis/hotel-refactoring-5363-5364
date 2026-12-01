@@ -4,7 +4,7 @@ package gr.uoi.cse.hotel.repository;
  import java.util.List;
 
 public interface PaymentRepository extends JpaRepository<Payment,Long>{
-List<Payment> findByReservationIdOrderByPaidAt(Long id);
+List<Payment> findByTargetReservationIdOrderByTimeOfPayment(Long id);
 
 }
 

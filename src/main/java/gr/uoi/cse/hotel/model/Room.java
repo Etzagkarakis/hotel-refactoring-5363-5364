@@ -10,73 +10,73 @@ public class Room {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
+	private Long roomId;
 
 	@Column(unique = true, nullable = false)
-	private String number;
+	private String roomNumber;
 
 	@Enumerated(EnumType.STRING)
-	private RoomType type;
+	private RoomType roomClassification;
 
-	private int capacity;
-	private BigDecimal basePrice;
+	private int roomCapacity;
+	private BigDecimal roomBasePrice;
 	private boolean active = true;
-	private boolean clean = true;
+	private boolean isRoomClean = true;
 
 	public Room() {
 
 	}
 
-	public Room(String n, RoomType t, int c, BigDecimal p) {
-		number = n;
-		type = t;
-		capacity = c;
-		basePrice = p;
+	public Room(String roomNumber, RoomType roomClassification, int roomCapacity, BigDecimal roomBasePrice) {
+		this.roomNumber = roomNumber;
+		this.roomClassification = roomClassification;
+		this.roomCapacity = roomCapacity;
+		this.roomBasePrice = roomBasePrice;
 
 	}
 
-	public Long getId() {
-		return id;
+	public Long getRoomId() {
+		return roomId;
 
 	}
 
-	public String getNumber() {
-		return number;
+	public String getRoomNumber() {
+		return roomNumber;
 
 	}
 
-	public void setNumber(String v) {
-		number = v;
+	public void setRoomNumber(String v) {
+		roomNumber = v;
 
 	}
 
-	public RoomType getType() {
-		return type;
+	public RoomType getRoomClassification() {
+		return roomClassification;
 
 	}
 
-	public void setType(RoomType v) {
-		type = v;
+	public void setRoomClassification(RoomType v) {
+		roomClassification = v;
 
 	}
 
-	public int getCapacity() {
-		return capacity;
+	public int getRoomCapacity() {
+		return roomCapacity;
 
 	}
 
-	public void setCapacity(int v) {
-		capacity = v;
+	public void setRoomCapacity(int v) {
+		roomCapacity = v;
 
 	}
 
-	public BigDecimal getBasePrice() {
-		return basePrice;
+	public BigDecimal getRoomBasePrice() {
+		return roomBasePrice;
 
 	}
 
-	public void setBasePrice(BigDecimal v) {
-		basePrice = v;
+	public void setRoomBasePrice(BigDecimal v) {
+		roomBasePrice = v;
 
 	}
 
@@ -90,13 +90,13 @@ public class Room {
 
 	}
 
-	public boolean isClean() {
-		return clean;
+	public boolean isRoomClean() {
+		return isRoomClean;
 
 	}
 
-	public void setClean(boolean v) {
-		clean = v;
+	public void setRoomClean(boolean v) {
+		isRoomClean = v;
 
 	}
 

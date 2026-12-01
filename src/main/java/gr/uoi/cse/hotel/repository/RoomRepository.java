@@ -4,8 +4,8 @@ package gr.uoi.cse.hotel.repository;
  import java.util.*;
 
 public interface RoomRepository extends JpaRepository<Room,Long>{
-List<Room> findByActiveTrueOrderByNumber();
- Optional<Room> findByNumber(String number);
+List<Room> findByActiveTrueOrderByRoomNumber();
+ Optional<Room> findByRoomNumber(String number);
 
 }
 

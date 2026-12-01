@@ -10,62 +10,64 @@ public class Payment {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
+	private Long paymentId;
 	@ManyToOne(optional = false)
-	private Reservation reservation;
+	private Reservation targetReservation;
 
-	private BigDecimal amount;
-	private String method;
-	private String reference;
-	private LocalDateTime paidAt;
-	private boolean refund;
+	private BigDecimal amountOwed;
+	private String methodOfPayment;
+	private String discountCode;
+	@Column(updatable = false)
+	private LocalDateTime timeOfPayment;
+	private boolean isRefund;
 
 	public Payment() {
 
 	}
 
-	public Payment(Reservation r, BigDecimal a, String m, String ref, LocalDateTime at, boolean back) {
-		reservation = r;
-		amount = a;
-		method = m;
-		reference = ref;
-		paidAt = at;
-		refund = back;
+	public Payment(Reservation targetReservation, BigDecimal amountOwed, String methodOfPayment, String discountCode, boolean isRefund) {
+		this.targetReservation = targetReservation;
+		this.amountOwed = amountOwed;
+		this.methodOfPayment = methodOfPayment;
+		this.discountCode = discountCode;
+		this.isRefund = isRefund;
 
 	}
 
-	public Long getId() {
-		return id;
+	public Long getPaymentId() {
+		return paymentId;
 
 	}
 
-	public Reservation getReservation() {
-		return reservation;
+	public Reservation getTargetReservation() {
+		return targetReservation;
 
 	}
 
-	public BigDecimal getAmount() {
-		return amount;
+	public BigDecimal getAmountOwed() {
+		return amountOwed;
 
 	}
 
-	public String getMethod() {
-		return method;
+	public String getMethodOfPayment() {
+		return methodOfPayment;
 
 	}
 
-	public String getReference() {
-		return reference;
+	public String getDiscountCode() {
+		return discountCode;
 
 	}
 
-	public LocalDateTime getPaidAt() {
-		return paidAt;
-
+	@PrePersist
+	protected void onCreate() {
+		if (this.timeOfPayment == null) {
+			this.timeOfPayment = LocalDateTime.now();
+		}
 	}
 
 	public boolean isRefund() {
-		return refund;
+		return isRefund;
 
 	}
 

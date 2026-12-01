@@ -18,11 +18,11 @@
 			<th></th>
 		</tr>
 		<tr th:each="g:${guests}">
-			<td th:text="${g.fullName}"></td>
-			<td th:text="${g.email}"></td>
-			<td th:text="${g.country}"></td>
-			<td th:text="${g.vip}"></td>
-			<td th:text="${g.stays}"></td>
+			<td th:text="${g.guestFirstName}"></td>
+			<td th:text="${g.guestLastName}"></td>
+			<td th:text="${g.guestCountry}"></td>
+			<td th:text="${g.vipStatus}"></td>
+			<td th:text="${g.numberOfPreviousStays}"></td>
 			<td><a th:href="@{/guests/{id}/edit(id=${g.id})}">Edit</a></td>
 		</tr>
 	</table>

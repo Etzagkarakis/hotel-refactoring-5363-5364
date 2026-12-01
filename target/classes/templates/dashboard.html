@@ -32,13 +32,13 @@
 			<th>Action</th>
 		</tr>
 		<tr th:each="r:${rooms}">
-			<td th:text="${r.number}"></td>
-			<td th:text="${r.type}"></td>
-			<td th:text="${r.capacity}"></td>
-			<td th:text="${r.basePrice}"></td>
-			<td th:text="${r.clean}"></td>
+			<td th:text="${r.roomNumber}"></td>
+			<td th:text="${r.roomClassification}"></td>
+			<td th:text="${r.roomCapacity}"></td>
+			<td th:text="${r.roomBasePrice}"></td>
+			<td th:text="${r.isRoomClean}"></td>
 			<td>
-				<form th:action="@{/rooms/{id}/clean(id=${r.id})}" method="post"><label><input type="checkbox"
+				<form th:action="@{/rooms/{id}/clean(id=${r.roomId})}" method="post"><label><input type="checkbox"
 							name="inspected">inspected</label><button>Mark clean</button></form>
 			</td>
 		</tr>

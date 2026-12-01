@@ -44,9 +44,9 @@ public class HotelManager {
 			String q = query.trim().toLowerCase();
 			result = result.stream()
 					.filter(x -> x.getCode().toLowerCase().contains(q)
-							|| x.getGuest().getFullName().toLowerCase().contains(q)
+							|| x.getGuest().getGuestFullName().toLowerCase().contains(q)
 							|| x.getGuest().getGuestEmail().toLowerCase().contains(q)
-							|| x.getRoom().getNumber().toLowerCase().contains(q))
+							|| x.getRoom().getRoomNumber().toLowerCase().contains(q))
 					.toList();
 
 		}
@@ -86,7 +86,7 @@ public class HotelManager {
 
 		Room room = rooms.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Room not found"));
 
-		if (adults < 1 || adults + children > room.getCapacity())
+		if (adults < 1 || adults + children > room.getRoomCapacity())
 			throw new IllegalArgumentException("Guest count exceeds room capacity");
 
 		long nights = Duration.between(checkIn.atStartOfDay(), checkOut.atStartOfDay()).toDays();
@@ -94,7 +94,7 @@ public class HotelManager {
 
 		for (int i = 0; i < nights; i++) {
 			LocalDate day = checkIn.plusDays(i);
-			BigDecimal rate = room.getBasePrice();
+			BigDecimal rate = room.getRoomBasePrice();
 			int month = day.getMonthValue();
 			if (month == 7 || month == 8)
 				rate = rate.multiply(new BigDecimal("1.40"));
@@ -169,7 +169,7 @@ public class HotelManager {
 
 		if (!room.isActive())
 			throw new IllegalStateException("Inactive room cannot be reserved");
-		if (adults + children > room.getCapacity())
+		if (adults + children > room.getRoomCapacity())
 			throw new IllegalArgumentException("Guest count exceeds room capacity");
 
 		if (!reservations.overlapping(roomId, checkIn, checkOut).isEmpty())
@@ -180,7 +180,7 @@ public class HotelManager {
 
 		for (int i = 0; i < nights; i++) {
 			LocalDate day = checkIn.plusDays(i);
-			BigDecimal rate = room.getBasePrice();
+			BigDecimal rate = room.getRoomBasePrice();
 			int month = day.getMonthValue();
 			if (month == 7 || month == 8)
 				rate = rate.multiply(new BigDecimal("1.40"));
@@ -241,7 +241,7 @@ public class HotelManager {
 
 
 		events.save(new HotelEvent(HotelEventType.RESERVATION, r.getId(), HotelEventAction.CREATED, actor,
-				"room=" + room.getNumber() + ", total=" + total));
+				"room=" + room.getRoomNumber() + ", total=" + total));
 
 		if (sendConfirmation)
 			outbox.add("TO=" + guest.getGuestEmail() + "|SUBJECT=Reservation " + r.getCode() + "|BODY=Stay " + checkIn
@@ -287,7 +287,7 @@ public class HotelManager {
 		Room room = rooms.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Room not found"));
 		if (!room.isActive())
 			throw new IllegalStateException("Inactive room cannot be reserved");
-		if (adults + children > room.getCapacity())
+		if (adults + children > room.getRoomCapacity())
 			throw new IllegalArgumentException("Guest count exceeds room capacity");
 
 		if (reservations.overlapping(roomId, checkIn, checkOut).stream().anyMatch(x -> !x.getId().equals(id)))
@@ -298,7 +298,7 @@ public class HotelManager {
 
 		for (int i = 0; i < nights; i++) {
 			LocalDate day = checkIn.plusDays(i);
-			BigDecimal rate = room.getBasePrice();
+			BigDecimal rate = room.getRoomBasePrice();
 			int month = day.getMonthValue();
 			if (month == 7 || month == 8)
 				rate = rate.multiply(new BigDecimal("1.40"));
@@ -327,7 +327,7 @@ public class HotelManager {
 			discount = discount.add(roomAmount.multiply(new BigDecimal("0.07")));
 		BigDecimal total = subtotal.subtract(discount).setScale(2, RoundingMode.HALF_UP);
 
-		String changes = "room=" + r.getRoom().getNumber() + "->" + room.getNumber() + ", dates=" + r.getCheckInDate()
+		String changes = "room=" + r.getRoom().getRoomNumber() + "->" + room.getRoomNumber() + ", dates=" + r.getCheckInDate()
 				+ "/" + r.getCheckOutDate() + "->" + checkIn + "/" + checkOut + ", total=" + r.getTotalAmount() + "->"
 				+ total;
 
@@ -384,7 +384,7 @@ public class HotelManager {
 
 		BigDecimal refundAmount = r.getPaidAmount().subtract(fee).max(BigDecimal.ZERO);
 		if (refund && refundAmount.compareTo(BigDecimal.ZERO) > 0) {
-			payments.save(new Payment(r, refundAmount.negate(), "REFUND", "CANCEL-" + r.getCode(), LocalDateTime.now(),
+			payments.save(new Payment(r, refundAmount.negate(), "REFUND", "CANCEL-" + r.getCode(), 
 					true));
 			r.setPaidAmount(r.getPaidAmount().subtract(refundAmount));
 			r.setPaymentStatus(PaymentStatus.REFUNDED);
@@ -411,11 +411,11 @@ public class HotelManager {
 			throw new IllegalStateException("Only confirmed reservations can check in");
 		if (!LocalDate.now().equals(r.getCheckInDate()))
 			throw new IllegalStateException("Check-in is allowed only on arrival date");
-		if (actualAdults < 1 || actualAdults + actualChildren > r.getRoom().getCapacity())
+		if (actualAdults < 1 || actualAdults + actualChildren > r.getRoom().getRoomCapacity())
 			throw new IllegalArgumentException("Invalid guest count");
 		if (documentNumber == null || documentNumber.trim().length() < 5)
 			throw new IllegalArgumentException("Identity document is required");
-		if (!roomInspected || !r.getRoom().isClean())
+		if (!roomInspected || !r.getRoom().isRoomClean())
 			throw new IllegalStateException("Room must be inspected and clean");
 
 		r.setAdults(actualAdults);
@@ -424,7 +424,7 @@ public class HotelManager {
 		r.setStatus(ReservationStatus.CHECKED_IN);
 		r.setActualCheckIn(LocalDateTime.now());
 		r.setUpdatedAt(LocalDateTime.now());
-		r.getRoom().setClean(false);
+		r.getRoom().setRoomClean(false);
 		reservations.save(r);
 		guests.save(r.getGuest());
 		rooms.save(r.getRoom());
@@ -432,7 +432,7 @@ public class HotelManager {
 				"guests=" + (actualAdults + actualChildren) + ", notes=" + clean(notes)));
 		if (sendWelcome)
 			outbox.add("TO=" + r.getGuest().getGuestEmail() + "|SUBJECT=Welcome|BODY=Welcome to our hotel. Room "
-					+ r.getRoom().getNumber());
+					+ r.getRoom().getRoomNumber());
 		return r;
 
 	}
@@ -454,7 +454,7 @@ public class HotelManager {
 		r.setStatus(ReservationStatus.CHECKED_OUT);
 		r.setActualCheckOut(LocalDateTime.now());
 		r.setUpdatedAt(LocalDateTime.now());
-		r.getRoom().setClean(false);
+		r.getRoom().setRoomClean(false);
 		r.getGuest().setNumberOfPreviousStays(r.getGuest().getNumberOfPreviousStays() + 1);
 		r.getGuest().setLoyaltyPoints(r.getGuest().getLoyaltyPoints() + r.getTotalAmount().intValue() / 10);
 		reservations.save(r);
@@ -488,14 +488,14 @@ public class HotelManager {
 			throw new IllegalArgumentException("Invalid payment method");
 		if (reference == null || reference.isBlank())
 			throw new IllegalArgumentException("Payment reference is required");
-		Payment p = payments.save(new Payment(r, amount, method, reference.trim(), LocalDateTime.now(), false));
+		Payment p = payments.save(new Payment(r, amount, method, reference.trim(), false));
 		r.setPaidAmount(r.getPaidAmount().add(amount));
 		r.setPaymentStatus(r.getPaidAmount().compareTo(r.getTotalAmount()) >= 0 ? PaymentStatus.PAID
 				: PaymentStatus.PARTIALLY_PAID);
 		if (r.getStatus() == ReservationStatus.PENDING)
 			r.setStatus(ReservationStatus.CONFIRMED);
 		reservations.save(r);
-		events.save(new HotelEvent(HotelEventType.PAYMENT, p.getId(), HotelEventAction.RECEIVED, actor,
+		events.save(new HotelEvent(HotelEventType.PAYMENT, p.getPaymentId(), HotelEventAction.RECEIVED, actor,
 				"reservation=" + r.getCode() + ", amount=" + amount));
 		return p;
 
@@ -580,8 +580,8 @@ public class HotelManager {
 		if ("CSV".equalsIgnoreCase(format)) {
 			b.append("code,guest,room,arrival,status,total\n");
 			for (Reservation r : list)
-				b.append(r.getCode()).append(',').append(r.getGuest().getFullName()).append(',')
-						.append(r.getRoom().getNumber()).append(',').append(r.getCheckInDate()).append(',')
+				b.append(r.getCode()).append(',').append(r.getGuest().getGuestFullName()).append(',')
+						.append(r.getRoom().getRoomNumber()).append(',').append(r.getCheckInDate()).append(',')
 						.append(r.getStatus()).append(',').append(r.getTotalAmount()).append('\n');
 
 		} else {
@@ -590,8 +590,8 @@ public class HotelManager {
 					.append("\nRevenue: EUR ").append(revenue).append('\n');
 			if (details)
 				for (Reservation r : list)
-					b.append(r.getCode()).append(" | ").append(r.getGuest().getFullName()).append(" | room ")
-							.append(r.getRoom().getNumber()).append(" | ").append(r.getStatus()).append(" | EUR ")
+					b.append(r.getCode()).append(" | ").append(r.getGuest().getGuestFullName()).append(" | room ")
+							.append(r.getRoom().getRoomNumber()).append(" | ").append(r.getStatus()).append(" | EUR ")
 							.append(r.getTotalAmount()).append('\n');
 
 		}
@@ -605,9 +605,9 @@ public class HotelManager {
 		Room r = rooms.findById(id).orElseThrow(() -> new IllegalArgumentException("Room not found"));
 		if (!inspected)
 			throw new IllegalArgumentException("Room inspection is required");
-		r.setClean(true);
+		r.setRoomClean(true);
 		rooms.save(r);
-		events.save(new HotelEvent(HotelEventType.ROOM, id, HotelEventAction.CLEANED, employee, "room=" + r.getNumber()));
+		events.save(new HotelEvent(HotelEventType.ROOM, id, HotelEventAction.CLEANED, employee, "room=" + r.getRoomNumber()));
 
 	}
 
@@ -627,7 +627,7 @@ public class HotelManager {
 	}
 
 	public List<Room> activeRooms() {
-		return rooms.findByActiveTrueOrderByNumber();
+		return rooms.findByActiveTrueOrderByRoomNumber();
 
 	}
 
@@ -642,7 +642,7 @@ public class HotelManager {
 	}
 
 	public List<Payment> payments(Long id) {
-		return payments.findByReservationIdOrderByPaidAt(id);
+		return payments.findByTargetReservationIdOrderByTimeOfPayment(id);
 
 	}
 

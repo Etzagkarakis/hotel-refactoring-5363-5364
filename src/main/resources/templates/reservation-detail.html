@@ -9,8 +9,8 @@
 	<div th:replace="~{fragments::alerts}"></div>
 	<h1 th:text="${reservation.code}"></h1>
 	<p>
-		<b>Guest:</b> <span th:text="${reservation.guest.fullName}"></span> |
-		<b>Room:</b> <span th:text="${reservation.room.number}"></span> | <b>Status:</b>
+		<b>Guest:</b> <span th:text="${reservation.guest.guestFirstName}"></span> |
+		<b>Room:</b> <span th:text="${reservation.room.roomNumber}"></span> | <b>Status:</b>
 		<span th:text="${reservation.status}"></span>
 	</p>
 	<p th:text="${reservation.checkInDate+' to '+reservation.checkOutDate}"></p>

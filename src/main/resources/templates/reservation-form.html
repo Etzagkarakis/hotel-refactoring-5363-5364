@@ -12,10 +12,10 @@
 		th:action="${reservation==null}?@{/reservations}:@{/reservations/{id}(id=${reservation.id})}">
 		<label th:if="${reservation==null}">Guest<select
 			name="guestId"><option th:each="g:${guests}"
-					th:value="${g.id}" th:text="${g.fullName}"></option></select></label><label>Room<select
+					th:value="${g.id}" th:text="${g.guestFirstName}"></option></select></label><label>Room<select
 			name="roomId"><option th:each="r:${rooms}"
-					th:value="${r.id}" th:text="${r.number+' '+r.type}"
-					th:selected="${reservation!=null and reservation.room.id==r.id}"></option></select></label><label>Arrival<input
+					th:value="${r.roomId}" th:text="${r.roomNumber+' '+r.roomClassification}"
+					th:selected="${reservation!=null and reservation.room.roomId==r.roomId}"></option></select></label><label>Arrival<input
 			type="date" name="checkIn" required
 			th:value="${reservation?.checkInDate}"></label><label>Departure<input
 			type="date" name="checkOut" required

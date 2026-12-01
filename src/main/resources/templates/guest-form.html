@@ -11,14 +11,14 @@
 	<form method="post"
 		th:action="${guest==null}?@{/guests}:@{/guests/{id}(id=${guest.id})}">
 		<input name="firstName" placeholder="first name" required
-			th:value="${guest?.firstName}"><input name="lastName"
-			placeholder="last name" required th:value="${guest?.lastName}"><input
-			type="email" name="email" required th:value="${guest?.email}"><input
-			name="phone" placeholder="phone" th:value="${guest?.phone}"><input
+			th:value="${guest?.guestFirstName}"><input name="lastName"
+			placeholder="last name" required th:value="${guest?.guestLastName}"><input
+			type="email" name="email" required th:value="${guest?.guestEmail}"><input
+			name="phone" placeholder="phone" th:value="${guest?.guestPhone}"><input
 			name="country" placeholder="country" required
-			th:value="${guest?.country}"><input name="documentNumber"
-			placeholder="document" th:value="${guest?.documentNumber}"><label><input
-			type="checkbox" name="vip" th:checked="${guest?.vip}">VIP</label>
+			th:value="${guest?.guestCountry}"><input name="documentNumber"
+			placeholder="document" th:value="${guest?.guestDocumentNumber}"><label><input
+			type="checkbox" name="vip" th:checked="${guest?.vipStatus}">VIP</label>
 		<button>Save</button>
 	</form>
 </body>

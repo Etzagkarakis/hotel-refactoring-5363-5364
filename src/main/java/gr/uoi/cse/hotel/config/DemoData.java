@@ -18,7 +18,7 @@ public class DemoData {
 				rooms.save(new Room("201", RoomType.FAMILY, 4, new BigDecimal("135")));
 				rooms.save(new Room("301", RoomType.SUITE, 3, new BigDecimal("210")));
 				Room dirty = new Room("202", RoomType.DOUBLE, 2, new BigDecimal("95"));
-				dirty.setClean(false);
+				dirty.setRoomClean(false);
 				rooms.save(dirty);
 
 			}

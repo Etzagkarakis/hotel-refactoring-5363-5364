@@ -130,7 +130,7 @@ public class Guest {
 
 	}
 
-	public String getFullName() {
+	public String getGuestFullName() {
 		return guestFirstName + " " + guestLastName;
 
 	}
