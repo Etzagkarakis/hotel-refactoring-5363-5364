@@ -23,7 +23,7 @@
 			<td th:text="${g.guestCountry}"></td>
 			<td th:text="${g.vipStatus}"></td>
 			<td th:text="${g.numberOfPreviousStays}"></td>
-			<td><a th:href="@{/guests/{id}/edit(id=${g.id})}">Edit</a></td>
+			<td><a th:href="@{/guests/{id}/edit(id=${g.guestId})}">Edit</a></td>
 		</tr>
 	</table>
 </body>
