@@ -59,6 +59,11 @@ public class Payment {
 
 	}
 
+	public LocalDateTime getTimeOfPayment() {
+		return timeOfPayment;
+	}
+
+
 	@PrePersist
 	protected void onCreate() {
 		if (this.timeOfPayment == null) {

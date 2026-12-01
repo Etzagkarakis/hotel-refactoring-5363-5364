@@ -63,6 +63,10 @@ public class HotelEvent {
 
 	}
 
+	public LocalDateTime getOccurredAt() {
+		return occurredAt;
+	}
+
 	@PrePersist
 	protected void onCreate() {
 		if (this.occurredAt == null) {
