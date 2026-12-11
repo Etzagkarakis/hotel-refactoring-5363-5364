@@ -214,7 +214,7 @@ public class HotelManager {
 		r.getStay().setChildren(children);
 		r.getExtras().setIncludesBreakfast(breakfast);
 		r.getExtras().setIncludesParking(parking);
-		r.getExtras().setIncludesAirportTransfare(airportTransfer);
+		r.getExtras().setIncludesAirportTransfer(airportTransfer);
 		r.getExtras().setSpecialRequests(clean(specialRequests));
 		r.getBilling().setBookingSource(source);
 		r.getBilling().setRoomAmount(roomAmount.setScale(2, RoundingMode.HALF_UP));
@@ -328,7 +328,7 @@ public class HotelManager {
 		r.getStay().setChildren(children);
 		r.getExtras().setIncludesBreakfast(breakfast);
 		r.getExtras().setIncludesParking(parking);
-		r.getExtras().setIncludesAirportTransfare(airportTransfer);
+		r.getExtras().setIncludesAirportTransfer(airportTransfer);
 		r.getExtras().setSpecialRequests(clean(specialRequests));
 		r.getBilling().setBookingSource(source);
 		r.getBilling().setRoomAmount(roomAmount.setScale(2, RoundingMode.HALF_UP));
@@ -372,8 +372,7 @@ public class HotelManager {
 
 		BigDecimal refundAmount = r.getBilling().getTotalPaidAmount().subtract(fee).max(BigDecimal.ZERO);
 		if (refund && refundAmount.compareTo(BigDecimal.ZERO) > 0) {
-			payments.save(new Payment(r, refundAmount.negate(), "REFUND", "CANCEL-" + r.getBilling().getReservationCode(),
-					true));
+			payments.save(PaymentTransaction.refund(r, refundAmount, "CANCEL-" + r.getBilling().getReservationCode()));
 			r.getBilling().setTotalPaidAmount(r.getBilling().getTotalPaidAmount().subtract(refundAmount));
 			r.getBilling().setPaymentStatus(PaymentStatus.REFUNDED);
 		}
@@ -406,7 +405,7 @@ public class HotelManager {
 
 		r.getStay().setAdults(actualAdults);
 		r.getStay().setChildren(actualChildren);
-		r.getReservationGuest().setIdentiyDocumentNumber(documentNumber.trim());
+		r.getReservationGuest().setIdentityDocumentNumber(documentNumber.trim());
 		r.setReservationStatus(ReservationStatus.CHECKED_IN);
 		r.getStay().setTimeGuestCheckedIn(LocalDateTime.now());
 		r.getTimestamps().setUpdatedAt(LocalDateTime.now());
@@ -453,17 +452,17 @@ public class HotelManager {
 		return r;
 	}
 
-	public Payment recordPayment(Long id, BigDecimal amount, String method, String reference, String actor,
+	public PaymentTransaction recordPayment(Long id, BigDecimal amount, String method, String reference, String actor,
 			boolean sendReceipt) {
 		Reservation r = getReservation(id);
-		Payment p = recordPaymentInternal(r, amount, method, reference, actor);
+		PaymentTransaction p = recordPaymentInternal(r, amount, method, reference, actor);
 		if (sendReceipt)
 			outbox.add("TO=" + r.getReservationGuest().getGuestEmail() + "|SUBJECT=Payment receipt|BODY=Received EUR " + amount
 					+ " for " + r.getBilling().getReservationCode());
 		return p;
 	}
 
-	private Payment recordPaymentInternal(Reservation r, BigDecimal amount, String method, String reference,
+	private PaymentTransaction recordPaymentInternal(Reservation r, BigDecimal amount, String method, String reference,
 			String actor) {
 		if (amount == null || amount.signum() <= 0)
 			throw new IllegalArgumentException("Payment amount must be positive");
@@ -471,14 +470,15 @@ public class HotelManager {
 			throw new IllegalArgumentException("Invalid payment method");
 		if (reference == null || reference.isBlank())
 			throw new IllegalArgumentException("Payment reference is required");
-		Payment p = payments.save(new Payment(r, amount, method, reference.trim(), false));
+		PaymentTransaction p = payments
+				.save(PaymentTransaction.payment(r, amount, PaymentMethod.valueOf(method), reference.trim()));
 		r.getBilling().setTotalPaidAmount(r.getBilling().getTotalPaidAmount().add(amount));
 		r.getBilling().setPaymentStatus(r.getBilling().getTotalPaidAmount().compareTo(r.getBilling().getTotalReservationAmount()) >= 0 ? PaymentStatus.PAID
 				: PaymentStatus.PARTIALLY_PAID);
 		if (r.getReservationStatus() == ReservationStatus.PENDING)
 			r.setReservationStatus(ReservationStatus.CONFIRMED);
 		reservations.save(r);
-		events.save(new HotelEvent(HotelEventType.PAYMENT, p.getPaymentId(), HotelEventAction.RECEIVED, actor,
+		events.save(new HotelEvent(HotelEventType.PAYMENT, p.getId(), HotelEventAction.RECEIVED, actor,
 				"reservation=" + r.getBilling().getReservationCode() + ", amount=" + amount));
 		return p;
 	}
@@ -535,7 +535,7 @@ public class HotelManager {
 		g.setGuestEmail(email.trim().toLowerCase());
 		g.setGuestPhone(clean(phone));
 		g.setGuestCountry(country.trim());
-		g.setIdentiyDocumentNumber(clean(documentNumber));
+		g.setIdentityDocumentNumber(clean(documentNumber));
 		g.setVipStatus(vip);
 		guests.save(g);
 		events.save(new HotelEvent(HotelEventType.GUEST, id, HotelEventAction.UPDATED, actor, changes));
@@ -611,8 +611,8 @@ public class HotelManager {
 		return reservations.findAllByOrderByStayCheckInDateDesc();
 	}
 
-	public List<Payment> payments(Long id) {
-		return payments.findByTargetReservationReservationIdOrderByTimeOfPayment(id);
+	public List<PaymentTransaction> payments(Long id) {
+		return payments.findByReservationReservationIdOrderByPaidAt(id);
 	}
 
 	public List<HotelEvent> events() {

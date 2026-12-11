@@ -23,7 +23,7 @@ public class Guest {
 	private String guestPhone;
 	private String guestCountry;
 
-	private String identiyDocumentNumber;
+	private String identityDocumentNumber;
 	private boolean vipStatus;
 	private int numberOfPreviousStays;
 	private int loyaltyPoints;
@@ -35,7 +35,7 @@ public class Guest {
 		this.guestEmail = guestEmail;
 		this.guestPhone = guestPhone;
 		this.guestCountry = guestCountry;
-		this.identiyDocumentNumber = identiyDocumentNumber;
+		this.identityDocumentNumber = identiyDocumentNumber;
 	}
 
 	public String getGuestFullName() {
