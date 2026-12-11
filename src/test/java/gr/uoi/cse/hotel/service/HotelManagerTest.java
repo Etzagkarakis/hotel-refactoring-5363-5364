@@ -97,9 +97,9 @@ class HotelManagerTest {
 		Reservation result = manager.createReservation(1L, 1L, LocalDate.now().plusDays(30),
 				LocalDate.now().plusDays(32), 1, 0, false, false, false, "quiet", "DIRECT", null, BigDecimal.ZERO,
 				"CARD", "test", true);
-		assertEquals(ReservationStatus.PENDING, result.getStatus());
-		assertEquals(PaymentStatus.UNPAID, result.getPaymentStatus());
-		assertEquals(BigDecimal.ZERO, result.getPaidAmount());
+		assertEquals(ReservationStatus.PENDING, result.getReservationStatus());
+		assertEquals(PaymentStatus.UNPAID, result.getBilling().getPaymentStatus());
+		assertEquals(BigDecimal.ZERO, result.getBilling().getTotalPaidAmount());
 		assertEquals(1, manager.outbox().size());
 		verify(events).save(any(HotelEvent.class));
 
@@ -110,19 +110,19 @@ class HotelManagerTest {
 		Reservation r = reservation(ReservationStatus.PENDING, new BigDecimal("200"));
 		when(reservations.findById(5L)).thenReturn(Optional.of(r));
 		manager.recordPayment(5L, new BigDecimal("50"), "CARD", "TX-1", "test", false);
-		assertEquals(ReservationStatus.CONFIRMED, r.getStatus());
-		assertEquals(PaymentStatus.PARTIALLY_PAID, r.getPaymentStatus());
-		assertEquals(new BigDecimal("50"), r.getPaidAmount());
+		assertEquals(ReservationStatus.CONFIRMED, r.getReservationStatus());
+		assertEquals(PaymentStatus.PARTIALLY_PAID, r.getBilling().getPaymentStatus());
+		assertEquals(new BigDecimal("50"), r.getBilling().getTotalPaidAmount());
 
 	}
 
 	@Test
 	void fullPaymentMarksReservationPaid() {
 		Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
-		r.setPaidAmount(new BigDecimal("50"));
+		r.getBilling().setTotalPaidAmount(new BigDecimal("50"));
 		when(reservations.findById(5L)).thenReturn(Optional.of(r));
 		manager.recordPayment(5L, new BigDecimal("150"), "CASH", "RCPT-1", "test", false);
-		assertEquals(PaymentStatus.PAID, r.getPaymentStatus());
+		assertEquals(PaymentStatus.PAID, r.getBilling().getPaymentStatus());
 
 	}
 
@@ -147,13 +147,13 @@ class HotelManagerTest {
 	@Test
 	void checkoutAddsChargesAndLoyaltyPoints() {
 		Reservation r = reservation(ReservationStatus.CHECKED_IN, new BigDecimal("200"));
-		r.setPaidAmount(new BigDecimal("200"));
-		r.setPaymentStatus(PaymentStatus.PAID);
+		r.getBilling().setTotalPaidAmount(new BigDecimal("200"));
+		r.getBilling().setPaymentStatus(PaymentStatus.PAID);
 		when(reservations.findById(5L)).thenReturn(Optional.of(r));
 		manager.checkOut(5L, new BigDecimal("10"), BigDecimal.ZERO, new BigDecimal("5"), "CARD", "OUT-1", "test",
 				false);
-		assertEquals(new BigDecimal("215"), r.getTotalAmount());
-		assertEquals(ReservationStatus.CHECKED_OUT, r.getStatus());
+		assertEquals(new BigDecimal("215"), r.getBilling().getTotalReservationAmount());
+		assertEquals(ReservationStatus.CHECKED_OUT, r.getReservationStatus());
 		assertEquals(1, guest.getNumberOfPreviousStays());
 		assertEquals(21, guest.getLoyaltyPoints());
 
@@ -168,16 +168,16 @@ class HotelManagerTest {
 
 	private Reservation reservation(ReservationStatus status, BigDecimal total) {
 		Reservation r = new Reservation();
-		r.setGuest(guest);
-		r.setRoom(room);
-		r.setCode("RSV-X");
-		r.setStatus(status);
-		r.setPaymentStatus(PaymentStatus.UNPAID);
-		r.setPaidAmount(BigDecimal.ZERO);
-		r.setTotalAmount(total);
-		r.setRoomAmount(total);
-		r.setCheckInDate(LocalDate.now().plusDays(10));
-		r.setCheckOutDate(LocalDate.now().plusDays(12));
+		r.setReservationGuest(guest);
+		r.setReservationRoom(room);
+		r.getBilling().setReservationCode("RSV-X");
+		r.setReservationStatus(status);
+		r.getBilling().setPaymentStatus(PaymentStatus.UNPAID);
+		r.getBilling().setTotalPaidAmount(BigDecimal.ZERO);
+		r.getBilling().setTotalReservationAmount(total);
+		r.getBilling().setRoomAmount(total);
+		r.getStay().setCheckInDate(LocalDate.now().plusDays(10));
+		r.getStay().setCheckOutDate(LocalDate.now().plusDays(12));
 		return r;
 
 	}

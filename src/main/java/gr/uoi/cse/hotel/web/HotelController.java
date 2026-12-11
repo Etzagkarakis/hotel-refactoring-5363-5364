@@ -66,8 +66,8 @@ public class HotelController {
 			Reservation r = manager.createReservation(guestId, roomId, checkIn, checkOut, adults, children, breakfast,
 					parking, airportTransfer, specialRequests, source, promoCode, deposit, paymentMethod, actor,
 					sendConfirmation);
-			f.addFlashAttribute("message", "Reservation " + r.getCode() + " created");
-			return "redirect:/reservations/" + r.getId();
+			f.addFlashAttribute("message", "Reservation " + r.getBilling().getReservationCode() + " created");
+			return "redirect:/reservations/" + r.getReservationId();
 
 		} catch (RuntimeException e) {
 			f.addFlashAttribute("error", e.getMessage());

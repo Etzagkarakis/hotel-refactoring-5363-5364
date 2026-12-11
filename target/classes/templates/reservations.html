@@ -32,14 +32,14 @@
 			<th>Paid</th>
 		</tr>
 		<tr th:each="r:${reservations}">
-			<td><a th:href="@{/reservations/{id}(id=${r.id})}"
-				th:text="${r.code}"></a></td>
-			<td th:text="${r.guest.guestFullName}"></td>
-			<td th:text="${r.room.roomNumber}"></td>
-			<td th:text="${r.checkInDate+' – '+r.checkOutDate}"></td>
-			<td th:text="${r.status}"></td>
-			<td th:text="${r.totalAmount}"></td>
-			<td th:text="${r.paidAmount}"></td>
+			<td><a th:href="@{/reservations/{id}(id=${r.reservationId})}"
+				th:text="${r.billing.reservationCode}"></a></td>
+			<td th:text="${r.reservationGuest.guestFullName}"></td>
+			<td th:text="${r.reservationRoom.roomNumber}"></td>
+			<td th:text="${r.stay.checkInDate+' – '+r.stay.checkOutDate}"></td>
+			<td th:text="${r.reservationStatus}"></td>
+			<td th:text="${r.billing.totalReservationAmount}"></td>
+			<td th:text="${r.billing.totalPaidAmount}"></td>
 		</tr>
 	</table>
 </body>
