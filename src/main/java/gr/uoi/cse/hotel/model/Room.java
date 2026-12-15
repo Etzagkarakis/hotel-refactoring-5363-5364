@@ -26,7 +26,7 @@ public class Room {
 	private int roomCapacity;
 	private BigDecimal roomBasePrice;
 	private boolean active = true;
-	private boolean isRoomClean = true;
+	private boolean roomClean = true;
 
 	public Room(String roomNumber, RoomType roomClassification, int roomCapacity, BigDecimal roomBasePrice) {
 		this.roomNumber = roomNumber;

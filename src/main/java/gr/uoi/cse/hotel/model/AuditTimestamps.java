@@ -1,28 +1,16 @@
 package gr.uoi.cse.hotel.model;
 
+import jakarta.persistence.Embeddable;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.time.LocalDateTime;
 
+@Embeddable
+@Getter
+@Setter
 public class AuditTimestamps {
-    private LocalDateTime createdAt;
+
+	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
-    public LocalDateTime getCreatedAt() {
-		return createdAt;
-
-	}
-
-	public void setCreatedAt(LocalDateTime v) {
-		createdAt = v;
-
-	}
-
-	public LocalDateTime getUpdatedAt() {
-		return updatedAt;
-
-	}
-
-	public void setUpdatedAt(LocalDateTime v) {
-		updatedAt = v;
-
-	}
-    
 }

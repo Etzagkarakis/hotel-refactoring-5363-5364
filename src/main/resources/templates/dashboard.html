@@ -36,7 +36,7 @@
 			<td th:text="${r.roomClassification}"></td>
 			<td th:text="${r.roomCapacity}"></td>
 			<td th:text="${r.roomBasePrice}"></td>
-			<td th:text="${r.isRoomClean}"></td>
+			<td th:text="${r.roomClean}"></td>
 			<td>
 				<form th:action="@{/rooms/{id}/clean(id=${r.roomId})}" method="post"><label><input type="checkbox"
 							name="inspected">inspected</label><button>Mark clean</button></form>

@@ -9,7 +9,7 @@
 	<div th:replace="~{fragments::alerts}"></div>
 	<h1 th:text="${reservation.billing.reservationCode}"></h1>
 	<p>
-		<b>Guest:</b> <span th:text="${reservation.reservationGuest.guestFirstName}"></span> |
+		<b>Guest:</b> <span th:text="${reservation.reservationGuest.guestFullName}"></span> |
 		<b>Room:</b> <span th:text="${reservation.reservationRoom.roomNumber}"></span> | <b>Status:</b>
 		<span th:text="${reservation.reservationStatus}"></span>
 	</p>

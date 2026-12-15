@@ -18,8 +18,8 @@
 			<th></th>
 		</tr>
 		<tr th:each="g:${guests}">
-			<td th:text="${g.guestFirstName}"></td>
-			<td th:text="${g.guestLastName}"></td>
+			<td th:text="${g.guestFullName}"></td>
+			<td th:text="${g.guestEmail}"></td>
 			<td th:text="${g.guestCountry}"></td>
 			<td th:text="${g.vipStatus}"></td>
 			<td th:text="${g.numberOfPreviousStays}"></td>
