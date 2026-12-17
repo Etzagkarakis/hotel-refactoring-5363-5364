@@ -33,7 +33,7 @@
 		</tr>
 		<tr th:each="r:${reservations}">
 			<td><a th:href="@{/reservations/{id}(id=${r.reservationId})}"
-				th:text="${r.billing.reservationCode}"></a></td>
+				th:text="${r.reservationCode}"></a></td>
 			<td th:text="${r.reservationGuest.guestFullName}"></td>
 			<td th:text="${r.reservationRoom.roomNumber}"></td>
 			<td th:text="${r.stay.checkInDate+' – '+r.stay.checkOutDate}"></td>

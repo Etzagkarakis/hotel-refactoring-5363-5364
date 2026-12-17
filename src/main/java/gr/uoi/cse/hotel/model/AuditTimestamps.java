@@ -13,4 +13,13 @@ public class AuditTimestamps {
 
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
+
+	public void initialize(LocalDateTime now) {
+		this.createdAt = now;
+		this.updatedAt = now;
+	}
+
+	public void markUpdated(LocalDateTime now) {
+		this.updatedAt = now;
+	}
 }

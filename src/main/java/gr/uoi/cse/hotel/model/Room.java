@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
 import java.math.BigDecimal;
 
 @Entity
@@ -33,5 +34,17 @@ public class Room {
 		this.roomClassification = roomClassification;
 		this.roomCapacity = roomCapacity;
 		this.roomBasePrice = roomBasePrice;
+	}
+
+	public boolean canAccommodate(int totalGuests) {
+		return totalGuests <= roomCapacity;
+	}
+
+	public void markClean() {
+		this.roomClean = true;
+	}
+
+	public void markDirty() {
+		this.roomClean = false;
 	}
 }

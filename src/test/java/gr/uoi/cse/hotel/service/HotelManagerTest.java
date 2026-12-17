@@ -217,7 +217,7 @@ class HotelManagerTest {
 				true);
 
 		assertEquals("late arrival", updated.getExtras().getSpecialRequests());
-		assertEquals("PHONE", updated.getBilling().getBookingSource());
+		assertEquals(BookingSource.PHONE, updated.getBookingSource());
 		assertEquals(1, manager.outbox().size());
 
 		Reservation other = new Reservation();
@@ -309,12 +309,12 @@ class HotelManagerTest {
 
 		Reservation active = reservation(ReservationStatus.CONFIRMED, new BigDecimal("300.00"));
 		Reservation cancelled = reservation(ReservationStatus.CANCELLED, new BigDecimal("150.00"));
-		cancelled.getBilling().setReservationCode("RSV-CANC");
+		cancelled.setReservationCode("RSV-CANC");
 		when(reservations.findAllByOrderByStayCheckInDateDesc()).thenReturn(List.of(active, cancelled));
 
 		List<Reservation> unpaid = manager.searchReservations("maria", "ALL", null, null, "ALL", true);
 		assertEquals(1, unpaid.size());
-		assertEquals("RSV-X", unpaid.get(0).getBilling().getReservationCode());
+		assertEquals("RSV-X", unpaid.get(0).getReservationCode());
 
 		String csv = manager.managementReport(LocalDate.now(), LocalDate.now().plusDays(20), false, true, "CSV");
 		assertTrue(csv.contains("code,guest,room,arrival,status,total"));
@@ -330,7 +330,7 @@ class HotelManagerTest {
 		Reservation r = new Reservation();
 		r.setReservationGuest(guest);
 		r.setReservationRoom(room);
-		r.getBilling().setReservationCode("RSV-X");
+		r.setReservationCode("RSV-X");
 		r.setReservationStatus(status);
 		r.getBilling().setPaymentStatus(PaymentStatus.UNPAID);
 		r.getBilling().setTotalPaidAmount(BigDecimal.ZERO);

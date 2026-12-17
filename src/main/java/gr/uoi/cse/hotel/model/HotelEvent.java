@@ -1,14 +1,16 @@
 package gr.uoi.cse.hotel.model;
 
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "hotel_events")
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class HotelEvent {
 
 	@Id
@@ -31,12 +33,12 @@ public class HotelEvent {
 	@Column(updatable = false)
 	private LocalDateTime occurredAt;
 
-	public HotelEvent(HotelEventType t, Long i, HotelEventAction a, String by, String d) {
-		entityType = t;
-		entityId = i;
-		action = a;
-		actor = by;
-		details = d;
+	public HotelEvent(HotelEventType entityType, Long entityId, HotelEventAction action, String actor, String details) {
+		this.entityType = entityType;
+		this.entityId = entityId;
+		this.action = action;
+		this.actor = actor;
+		this.details = details;
 	}
 
 	@PrePersist
