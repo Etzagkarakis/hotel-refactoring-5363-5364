@@ -1,5 +1,6 @@
 package gr.uoi.cse.hotel.service;
 
+import gr.uoi.cse.hotel.dto.PaymentRequest;
 import gr.uoi.cse.hotel.model.*;
 import gr.uoi.cse.hotel.repository.PaymentRepository;
 import gr.uoi.cse.hotel.repository.ReservationRepository;
@@ -32,19 +33,25 @@ public class PaymentService {
 		this.notificationService = notificationService;
 	}
 
-	public PaymentTransaction recordPayment(Reservation reservation, BigDecimal amount, String method, String reference,
-			String actor, boolean sendReceipt) {
-		PaymentMethod paymentMethod = validateAndParsePayment(amount, method, reference);
+	public PaymentTransaction recordPayment(Long reservationId, PaymentRequest request) {
+		Reservation reservation = reservations.findById(reservationId)
+				.orElseThrow(() -> new IllegalArgumentException("Reservation not found"));
+		return recordPayment(reservation, request);
+	}
 
-		PaymentTransaction transaction = payments.save(
-				PaymentTransaction.payment(reservation, amount, paymentMethod, reference.trim()));
-		reservation.recordPayment(amount);
+	public PaymentTransaction recordPayment(Reservation reservation, PaymentRequest request) {
+		PaymentMethod paymentMethod = validateAndParsePayment(request);
+
+		PaymentTransaction transaction = payments.save(PaymentTransaction.payment(
+				reservation, request.getAmount(), paymentMethod, request.getReference().trim()));
+		reservation.recordPayment(request.getAmount());
 		reservations.save(reservation);
 
-		auditService.recordEvent(HotelEventType.PAYMENT, transaction.getId(), HotelEventAction.RECEIVED, actor,
-				"reservation=" + reservation.getReservationCode() + ", amount=" + amount);
-		if (sendReceipt) {
-			notificationService.sendPaymentReceipt(reservation, amount);
+		auditService.recordEvent(HotelEventType.PAYMENT, transaction.getId(), HotelEventAction.RECEIVED,
+				request.getActor(),
+				"reservation=" + reservation.getReservationCode() + ", amount=" + request.getAmount());
+		if (request.isSendReceipt()) {
+			notificationService.sendPaymentReceipt(reservation, request.getAmount());
 		}
 		return transaction;
 	}
@@ -58,16 +65,16 @@ public class PaymentService {
 		return payments.findByReservationReservationIdOrderByPaidAt(reservationId);
 	}
 
-	private PaymentMethod validateAndParsePayment(BigDecimal amount, String method, String reference) {
-		if (amount == null || amount.signum() <= 0) {
+	private PaymentMethod validateAndParsePayment(PaymentRequest request) {
+		if (request.getAmount() == null || request.getAmount().signum() <= 0) {
 			throw new IllegalArgumentException("Payment amount must be positive");
 		}
-		if (method == null || !ACCEPTED_CUSTOMER_METHODS.contains(method)) {
+		if (request.getMethod() == null || !ACCEPTED_CUSTOMER_METHODS.contains(request.getMethod())) {
 			throw new IllegalArgumentException("Invalid payment method");
 		}
-		if (reference == null || reference.isBlank()) {
+		if (request.getReference() == null || request.getReference().isBlank()) {
 			throw new IllegalArgumentException("Payment reference is required");
 		}
-		return PaymentMethod.valueOf(method);
+		return PaymentMethod.valueOf(request.getMethod());
 	}
 }

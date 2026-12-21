@@ -1,5 +1,6 @@
 package gr.uoi.cse.hotel.service;
 
+import gr.uoi.cse.hotel.dto.ReportRequest;
 import gr.uoi.cse.hotel.model.*;
 import gr.uoi.cse.hotel.repository.ReservationRepository;
 import org.springframework.stereotype.Service;
@@ -27,19 +28,21 @@ public class ReportService {
 		this.auditService = auditService;
 	}
 
-	public String generateManagementReport(LocalDate from, LocalDate to, boolean includeCancelled,
-			boolean includeDetails, String format) {
-		validateReportPeriod(from, to);
+	public String generateManagementReport(ReportRequest request) {
+		validateReportPeriod(request.getFrom(), request.getTo());
 
-		ReportFormat reportFormat = "CSV".equalsIgnoreCase(format) ? ReportFormat.CSV : ReportFormat.TEXT;
-		List<Reservation> matching = findReservationsInPeriod(from, to, includeCancelled);
+		ReportFormat reportFormat = "CSV".equalsIgnoreCase(request.getFormat())
+				? ReportFormat.CSV
+				: ReportFormat.TEXT;
+		List<Reservation> matching = findReservationsInPeriod(
+				request.getFrom(), request.getTo(), request.isIncludeCancelled());
 
 		String output = (reportFormat == ReportFormat.CSV)
 				? formatAsCsv(matching)
-				: formatAsText(from, to, matching, includeDetails);
+				: formatAsText(request.getFrom(), request.getTo(), matching, request.isDetails());
 
 		auditService.recordEvent(HotelEventType.REPORT, null, HotelEventAction.GENERATED, REPORT_ACTOR,
-				"period=" + from + "/" + to + ", rows=" + matching.size());
+				"period=" + request.getFrom() + "/" + request.getTo() + ", rows=" + matching.size());
 		return output;
 	}
 

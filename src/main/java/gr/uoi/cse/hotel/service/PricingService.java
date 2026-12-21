@@ -1,10 +1,10 @@
 package gr.uoi.cse.hotel.service;
 
-import gr.uoi.cse.hotel.model.PriceBreakdown;
-import gr.uoi.cse.hotel.model.Reservation;
-import gr.uoi.cse.hotel.model.ReservationExtras;
-import gr.uoi.cse.hotel.model.Room;
+import gr.uoi.cse.hotel.dto.QuoteRequest;
+import gr.uoi.cse.hotel.model.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -14,7 +14,7 @@ import java.time.Month;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Calculates reservation prices, seasonal/weekend surcharges, extra service costs,
+ * Calculates reservation quotations, seasonal/weekend surcharges, extra service costs,
  * promotional/loyalty discounts, and cancellation fees.
  * Primary reason to change: management introduces or updates pricing, discount, or cancellation fee policies.
  */
@@ -37,21 +37,55 @@ public class PricingService {
 
 	private static final BigDecimal SHORT_NOTICE_CANCELLATION_RATE = new BigDecimal("0.50");
 
-	public BigDecimal quoteReservation(Room room, LocalDate checkIn, LocalDate checkOut, int adults, int children,
-			ReservationExtras extras, String promoCode, boolean vip) {
-		if (checkIn == null || checkOut == null || !checkOut.isAfter(checkIn)) {
-			throw new IllegalArgumentException("Check-out must be after check-in");
-		}
-		if (adults < 1 || !room.canAccommodate(adults + children)) {
-			throw new IllegalArgumentException("Guest count exceeds room capacity");
-		}
-		return calculatePrice(room, checkIn, checkOut, adults + children, extras, promoCode, vip).totalAmount();
+	private final RoomService roomService;
+
+	public PricingService() {
+		this(null);
 	}
 
-	public PriceBreakdown calculatePrice(Room room, LocalDate checkIn, LocalDate checkOut, int totalGuests,
-			ReservationExtras extras, String promoCode, boolean vip) {
-		long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
-		BigDecimal roomAmount = calculateRoomAmount(room.getRoomBasePrice(), checkIn, nights);
+	@Autowired
+	public PricingService(RoomService roomService) {
+		this.roomService = roomService;
+	}
+
+	@Transactional(readOnly = true)
+	public BigDecimal quoteReservation(QuoteRequest request) {
+		if (request.getRoomId() == null) {
+			throw new IllegalArgumentException("Room is required");
+		}
+		if (request.getCheckIn() == null || request.getCheckOut() == null
+				|| !request.getCheckOut().isAfter(request.getCheckIn())) {
+			throw new IllegalArgumentException("Check-out must be after check-in");
+		}
+		Room room = roomService.getRoom(request.getRoomId());
+		return quoteReservation(room, request);
+	}
+
+	public BigDecimal quoteReservation(Room room, QuoteRequest request) {
+		if (request.getCheckIn() == null || request.getCheckOut() == null
+				|| !request.getCheckOut().isAfter(request.getCheckIn())) {
+			throw new IllegalArgumentException("Check-out must be after check-in");
+		}
+		int totalGuests = request.getAdults() + request.getChildren();
+		if (request.getAdults() < 1 || !room.canAccommodate(totalGuests)) {
+			throw new IllegalArgumentException("Guest count exceeds room capacity");
+		}
+
+		StayDetails stay = new StayDetails();
+		stay.setCheckInDate(request.getCheckIn());
+		stay.setCheckOutDate(request.getCheckOut());
+		stay.setAdults(request.getAdults());
+		stay.setChildren(request.getChildren());
+
+		return calculatePrice(room, stay, request.toExtras(), request.getPromoCode(), request.isVip()).totalAmount();
+	}
+
+	public PriceBreakdown calculatePrice(Room room, StayDetails stay, ReservationExtras extras, String promoCode,
+			boolean vip) {
+		long nights = stay.getNights();
+		int totalGuests = stay.getAdults() + stay.getChildren();
+
+		BigDecimal roomAmount = calculateRoomAmount(room.getRoomBasePrice(), stay.getCheckInDate(), nights);
 		BigDecimal extrasCost = calculateExtrasCost(extras, totalGuests, nights);
 		BigDecimal subtotal = roomAmount.add(extrasCost);
 		BigDecimal discount = calculateDiscount(roomAmount, subtotal, nights, promoCode, vip);

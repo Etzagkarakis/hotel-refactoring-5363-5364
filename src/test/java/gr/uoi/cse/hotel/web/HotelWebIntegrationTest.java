@@ -215,6 +215,8 @@ class HotelWebIntegrationTest {
 				.param("to", to.toString())
 				.param("format", "CSV"))
 				.andExpect(status().isOk())
+				.andExpect(header().string("Content-Type", containsString("text/csv")))
+				.andExpect(header().string("Content-Disposition", containsString("hotel-report.csv")))
 				.andExpect(content().string(containsString("code,guest,room,arrival,status,total")));
 
 		mockMvc.perform(get("/reports/export")
@@ -223,10 +225,70 @@ class HotelWebIntegrationTest {
 				.param("format", "TEXT")
 				.param("details", "true"))
 				.andExpect(status().isOk())
+				.andExpect(header().string("Content-Type", containsString("text/plain")))
+				.andExpect(header().string("Content-Disposition", containsString("hotel-report.txt")))
 				.andExpect(content().string(containsString("HOTEL MANAGEMENT REPORT")));
 
 		mockMvc.perform(post("/outbox/clear"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/outbox"));
+	}
+
+	@Test
+	void checkInCheckOutAndValidationFlashRedirectsWorkAcrossSplitControllers() throws Exception {
+		Guest john = guests.findByGuestEmailIgnoreCase("john@example.com").orElseThrow();
+		Room singleRoom = rooms.findByRoomNumber("101").orElseThrow();
+		LocalDate today = LocalDate.now();
+
+		mockMvc.perform(post("/reservations")
+				.param("guestId", john.getGuestId().toString())
+				.param("roomId", singleRoom.getRoomId().toString())
+				.param("checkIn", today.toString())
+				.param("checkOut", today.plusDays(2).toString())
+				.param("adults", "1")
+				.param("source", "DIRECT")
+				.param("deposit", "30.00")
+				.param("paymentMethod", "CARD"))
+				.andExpect(status().is3xxRedirection());
+
+		Reservation todayReservation = reservations.findAllByOrderByStayCheckInDateDesc().stream()
+				.filter(r -> r.getReservationGuest().getGuestId().equals(john.getGuestId()))
+				.findFirst()
+				.orElseThrow();
+		Long id = todayReservation.getReservationId();
+
+		mockMvc.perform(post("/reservations/" + id + "/check-in")
+				.param("actualAdults", "1")
+				.param("actualChildren", "0")
+				.param("documentNumber", "UK998877")
+				.param("roomInspected", "true")
+				.param("notes", "On time"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/reservations/" + id))
+				.andExpect(flash().attribute("message", "Guest checked in"));
+
+		assertEquals(ReservationStatus.CHECKED_IN, reservations.findById(id).orElseThrow().getReservationStatus());
+
+		mockMvc.perform(post("/reservations/" + id + "/check-out")
+				.param("minibar", "12.00")
+				.param("damages", "0")
+				.param("lateFee", "0")
+				.param("paymentMethod", "CARD")
+				.param("paymentReference", "CHKOUT-101"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/reservations/" + id))
+				.andExpect(flash().attribute("message", "Guest checked out"));
+
+		assertEquals(ReservationStatus.CHECKED_OUT, reservations.findById(id).orElseThrow().getReservationStatus());
+
+		// Validation error redirects with flash error message
+		mockMvc.perform(post("/guests")
+				.param("firstName", "A")
+				.param("lastName", "B")
+				.param("email", "not-an-email")
+				.param("country", ""))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/guests/new"))
+				.andExpect(flash().attributeExists("error"));
 	}
 }

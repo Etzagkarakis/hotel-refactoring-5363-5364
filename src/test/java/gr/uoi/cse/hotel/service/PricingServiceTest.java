@@ -1,5 +1,6 @@
 package gr.uoi.cse.hotel.service;
 
+import gr.uoi.cse.hotel.dto.QuoteRequest;
 import gr.uoi.cse.hotel.model.*;
 import org.junit.jupiter.api.Test;
 
@@ -15,16 +16,43 @@ class PricingServiceTest {
 	private final Room room = new Room("102", RoomType.DOUBLE, 2, new BigDecimal("100"));
 
 	@Test
+	void calculatesTwoOrdinaryWeekNights() {
+		QuoteRequest request = new QuoteRequest(1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3),
+				1, 0, false, false, false, null, false);
+		assertEquals(new BigDecimal("200.00"), pricingService.quoteReservation(room, request));
+	}
+
+	@Test
+	void addsBreakfastPerPersonPerNight() {
+		QuoteRequest request = new QuoteRequest(1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3),
+				2, 0, true, false, false, null, false);
+		assertEquals(new BigDecimal("248.00"), pricingService.quoteReservation(room, request));
+	}
+
+	@Test
+	void appliesVipDiscountToRoomAndExtras() {
+		QuoteRequest request = new QuoteRequest(1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3),
+				1, 0, true, false, false, null, true);
+		assertEquals(new BigDecimal("201.60"), pricingService.quoteReservation(room, request));
+	}
+
+	@Test
+	void includesFridayWeekendSurcharge() {
+		QuoteRequest request = new QuoteRequest(1L, LocalDate.of(2027, 2, 5), LocalDate.of(2027, 2, 6),
+				1, 0, false, false, false, null, false);
+		assertEquals(new BigDecimal("115.00"), pricingService.quoteReservation(room, request));
+	}
+
+	@Test
 	void calculatesFullPriceBreakdownWithSeasonalWeekendExtrasAndStackedDiscounts() {
-		// Friday July 2 to Friday July 9 (7 nights in peak season, including Fri + Sat)
-		// 5 peak weekdays: 5 * 140 = 700; 2 peak weekend nights: 2 * (140 * 1.15 = 161) = 322 -> room = 1022.00
-		// Extras: breakfast (2 guests * 7 * 12 = 168) + parking (7 * 8 = 56) + transfer (45) = 269.00
-		// Subtotal = 1291.00
-		// Discounts: VIP 10% of 1291 = 129.10 + SUMMER10 10% of 1022 = 102.20 + 7-night 7% of 1022 = 71.54 -> 302.84
-		// Total = 1291.00 - 302.84 = 988.16
+		StayDetails stay = new StayDetails();
+		stay.setCheckInDate(LocalDate.of(2027, 7, 2));
+		stay.setCheckOutDate(LocalDate.of(2027, 7, 9));
+		stay.setAdults(2);
+		stay.setChildren(0);
+
 		ReservationExtras extras = new ReservationExtras(true, true, true, null);
-		PriceBreakdown breakdown = pricingService.calculatePrice(
-				room, LocalDate.of(2027, 7, 2), LocalDate.of(2027, 7, 9), 2, extras, "SUMMER10", true);
+		PriceBreakdown breakdown = pricingService.calculatePrice(room, stay, extras, "SUMMER10", true);
 
 		assertEquals(new BigDecimal("1022.00"), breakdown.roomAmount());
 		assertEquals(new BigDecimal("269.00"), breakdown.extrasCost());
@@ -34,20 +62,20 @@ class PricingServiceTest {
 
 	@Test
 	void validatesDatesAndOccupancyWhenQuoting() {
-		ReservationExtras noExtras = new ReservationExtras(false, false, false, null);
+		QuoteRequest reversedDates = new QuoteRequest(1L, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 1, 3),
+				1, 0, false, false, false, null, false);
+		assertThrows(IllegalArgumentException.class, () -> pricingService.quoteReservation(room, reversedDates));
 
-		assertThrows(IllegalArgumentException.class, () -> pricingService.quoteReservation(
-				room, LocalDate.of(2027, 3, 5), LocalDate.of(2027, 3, 5), 1, 0, noExtras, null, false));
-
-		assertThrows(IllegalArgumentException.class, () -> pricingService.quoteReservation(
-				room, LocalDate.of(2027, 3, 5), LocalDate.of(2027, 3, 7), 2, 1, noExtras, null, false));
+		QuoteRequest overflow = new QuoteRequest(1L, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 1, 6),
+				2, 1, false, false, false, null, false);
+		assertThrows(IllegalArgumentException.class, () -> pricingService.quoteReservation(room, overflow));
 	}
 
 	@Test
 	void calculatesCancellationFeesAcrossNoticeTiers() {
 		Reservation reservation = new Reservation();
 		reservation.getStay().setCheckInDate(LocalDate.of(2027, 5, 10));
-		reservation.getStay().setCheckOutDate(LocalDate.of(2027, 5, 14)); // 4 nights
+		reservation.getStay().setCheckOutDate(LocalDate.of(2027, 5, 14));
 		reservation.getBilling().setRoomAmount(new BigDecimal("400.00"));
 		reservation.getBilling().setTotalReservationAmount(new BigDecimal("460.00"));
 

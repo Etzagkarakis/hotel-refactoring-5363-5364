@@ -1,5 +1,6 @@
 package gr.uoi.cse.hotel.service;
 
+import gr.uoi.cse.hotel.dto.GuestRequest;
 import gr.uoi.cse.hotel.model.Guest;
 import gr.uoi.cse.hotel.model.HotelEventAction;
 import gr.uoi.cse.hotel.model.HotelEventType;
@@ -45,33 +46,31 @@ public class GuestService {
 		return guests.findAllByOrderByGuestLastNameAscGuestFirstNameAsc();
 	}
 
-	public Guest createGuest(String firstName, String lastName, String email, String phone, String country,
-			String documentNumber, boolean vip, String actor, boolean sendWelcome) {
-		validateGuestData(firstName, lastName, email, phone, country, null);
+	public Guest createGuest(GuestRequest request) {
+		validateGuestData(request, null);
 
 		Guest guest = new Guest();
-		guest.updateProfile(firstName, lastName, email, phone, country, documentNumber, vip);
+		applyRequestToGuest(guest, request);
 		guest = guests.save(guest);
 
-		auditService.recordEvent(HotelEventType.GUEST, guest.getGuestId(), HotelEventAction.CREATED, actor,
-				"email=" + guest.getGuestEmail() + ", vip=" + vip);
-		if (sendWelcome) {
+		auditService.recordEvent(HotelEventType.GUEST, guest.getGuestId(), HotelEventAction.CREATED,
+				request.getActor(), "email=" + guest.getGuestEmail() + ", vip=" + request.isVip());
+		if (request.isSendNotification()) {
 			notificationService.sendGuestWelcome(guest);
 		}
 		return guest;
 	}
 
-	public Guest updateGuest(Long id, String firstName, String lastName, String email, String phone, String country,
-			String documentNumber, boolean vip, String actor, boolean sendNotice) {
+	public Guest updateGuest(Long id, GuestRequest request) {
 		Guest guest = getGuest(id);
-		validateGuestData(firstName, lastName, email, phone, country, id);
+		validateGuestData(request, id);
 
-		String changes = guest.getGuestEmail() + "->" + email;
-		guest.updateProfile(firstName, lastName, email, phone, country, documentNumber, vip);
+		String changes = guest.getGuestEmail() + "->" + request.getEmail();
+		applyRequestToGuest(guest, request);
 		guests.save(guest);
 
-		auditService.recordEvent(HotelEventType.GUEST, id, HotelEventAction.UPDATED, actor, changes);
-		if (sendNotice) {
+		auditService.recordEvent(HotelEventType.GUEST, id, HotelEventAction.UPDATED, request.getActor(), changes);
+		if (request.isSendNotification()) {
 			notificationService.sendGuestProfileUpdated(guest);
 		}
 		return guest;
@@ -81,25 +80,35 @@ public class GuestService {
 		return guests.save(guest);
 	}
 
-	private void validateGuestData(String firstName, String lastName, String email, String phone, String country,
-			Long existingGuestId) {
+	private void applyRequestToGuest(Guest guest, GuestRequest request) {
+		guest.updateProfile(
+				request.getFirstName(),
+				request.getLastName(),
+				request.getEmail(),
+				request.getPhone(),
+				request.getCountry(),
+				request.getDocumentNumber(),
+				request.isVip());
+	}
+
+	private void validateGuestData(GuestRequest request, Long existingGuestId) {
 		List<String> errors = new ArrayList<>();
-		if (firstName == null || firstName.trim().length() < MIN_NAME_LENGTH) {
+		if (request.getFirstName() == null || request.getFirstName().trim().length() < MIN_NAME_LENGTH) {
 			errors.add("First name must contain at least 2 characters");
 		}
-		if (lastName == null || lastName.trim().length() < MIN_NAME_LENGTH) {
+		if (request.getLastName() == null || request.getLastName().trim().length() < MIN_NAME_LENGTH) {
 			errors.add("Last name must contain at least 2 characters");
 		}
-		if (email == null || !email.matches(EMAIL_REGEX)) {
+		if (request.getEmail() == null || !request.getEmail().matches(EMAIL_REGEX)) {
 			errors.add("Valid email is required");
 		}
-		if (isEmailRegisteredToAnotherGuest(email, existingGuestId)) {
+		if (isEmailRegisteredToAnotherGuest(request.getEmail(), existingGuestId)) {
 			errors.add("Email already registered");
 		}
-		if (phone != null && !phone.isBlank() && !phone.matches(PHONE_REGEX)) {
+		if (request.getPhone() != null && !request.getPhone().isBlank() && !request.getPhone().matches(PHONE_REGEX)) {
 			errors.add("Invalid phone");
 		}
-		if (country == null || country.isBlank()) {
+		if (request.getCountry() == null || request.getCountry().isBlank()) {
 			errors.add("Country is required");
 		}
 		if (!errors.isEmpty()) {
